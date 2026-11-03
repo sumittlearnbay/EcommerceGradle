@@ -1,0 +1,41 @@
+// AuraLang Pest Grammar (Phase K Spike)
+
+WHITESPACE = _{ " " | "\t" | "\r" | "\n" }
+COMMENT = _{ "//" ~ (!"\n" ~ ANY)* }
+
+identifier = @{ (ASCII_ALPHA | "_") ~ (ASCII_ALPHANUMERIC | "_")* }
+string_literal = @{ "\"" ~ (!"\"" ~ ANY)* ~ "\"" }
+number_literal = @{ ASCII_DIGIT+ }
+type = { "Int" | "String" | "Bool" }
+
+// Statements
+stmt = { let_stmt | return_stmt | if_stmt | expr_stmt }
+let_stmt = { "let" ~ identifier ~ "=" ~ expr ~ ";" }
+return_stmt = { "return" ~ expr ~ ";" }
+expr_stmt = { expr ~ ";" }
+
+// Control Flow
+if_stmt = { "if" ~ expr ~ block ~ ("else" ~ block)? }
+block = { "{" ~ stmt* ~ "}" }
+
+// Expressions
+expr = {
+    { term ~ (op_add | op_sub) ~ term }
+}
+term = {
+    { factor ~ (op_mul | op_div) ~ factor }
+}
+factor = { number_literal | string_literal | call | identifier }
+
+op_add = { "+" }
+op_sub = { "-" }
+op_mul = { "*" }
+op_div = { "/" }
+
+// Functions
+function_decl = { "fn" ~ identifier ~ "(" ~ (param ~ ("," ~ param)*)? ~ ")" ~ ("->" ~ type)? ~ block }
+param = { identifier ~ ":" ~ type }
+call = { identifier ~ "(" ~ (expr ~ ("," ~ expr)*)? ~ ")" }
+
+// Top-level
+program = { SOI ~ (function_decl | stmt)* ~ EOI }

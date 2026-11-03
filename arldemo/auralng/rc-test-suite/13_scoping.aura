@@ -1,0 +1,17 @@
+// Test for nested function calls and variable scope.
+fn outer() {
+    let x = "outer";
+    println(x);
+
+    fn inner() {
+        let y = "inner";
+        println(y);
+    }
+
+    inner();
+    // println(y); // This should fail if uncommented, as y is out of scope.
+}
+
+fn main() {
+    outer();
+}

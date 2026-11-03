@@ -1,0 +1,964 @@
+{
+	"info": {
+		"_postman_id": "9a71e21b-4b13-44f2-9599-231a54dc9812",
+		"name": "Enterprise ServiceNow ITSM Integration Platform",
+		"description": "Enterprise-level Postman Collection for ServiceNow ITSM Integration Platform.\n\nCovers end-to-end controller flows for:\n- Authentication & Health Check\n- Incident Management (Create, Get, Search, Update, Resolve, Close)\n- Change Management (Submit, Query, Update)\n- Major Incident Management (Escalate to P1, List, Demote)\n- Service Catalog Orders & Request Item Status Tracking\n- Staging & Import Sets Batch Processing\n- Integration Audit & Metrics\n- Direct ServiceNow Instance APIs",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "01. Authentication & Platform Health",
+			"item": [
+				{
+					"name": "1.1 Health Check (Actuator)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Health status is UP\", function () {",
+									"    var data = pm.response.json();",
+									"    pm.expect(data.status).to.eql(\"UP\");",
+									"    pm.expect(data.components).to.have.property(\"serviceNow\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/actuator/health",
+							"host": ["{{baseUrl}}"],
+							"path": ["actuator", "health"]
+						},
+						"description": "Verifies that Spring Boot application is UP and custom ServiceNowHealthIndicator is reporting."
+					}
+				},
+				{
+					"name": "1.2 Get OAuth Token Status",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Contains token status attributes\", function () {",
+									"    var data = pm.response.json();",
+									"    pm.expect(data).to.have.property(\"authenticated\");",
+									"    pm.expect(data).to.have.property(\"secondsRemaining\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/status",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "auth", "status"]
+						},
+						"description": "Inspects cached OAuth token without leaking sensitive secrets."
+					}
+				},
+				{
+					"name": "1.3 Acquire / Refresh OAuth Token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Token acquired and cached\", function () {",
+									"    var data = pm.response.json();",
+									"    pm.expect(data.authenticated).to.eql(true);",
+									"    pm.expect(data.tokenType).to.eql(\"Bearer\");",
+									"    pm.expect(data.secondsRemaining).to.be.above(0);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/token",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "auth", "token"]
+						},
+						"description": "Requests and caches a fresh Bearer token from ServiceNow OAuth endpoint."
+					}
+				},
+				{
+					"name": "1.4 Verify Authenticated ServiceNow Call",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Platform connection verified\", function () {",
+									"    var data = pm.response.json();",
+									"    pm.expect(data.status).to.eql(\"CONNECTED\");",
+									"    pm.expect(data.authentication).to.contain(\"Bearer Token Verified\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/verify",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "auth", "verify"]
+						},
+						"description": "Tests authenticated connection directly against ServiceNow Table API."
+					}
+				}
+			]
+		},
+		{
+			"name": "02. Incident Management",
+			"item": [
+				{
+					"name": "2.1 Create Incident",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"var data = pm.response.json();",
+									"if (data && data.sys_id) {",
+									"    pm.environment.set(\"incidentSysId\", data.sys_id);",
+									"    pm.environment.set(\"incidentNumber\", data.number);",
+									"    console.log(\"Saved Incident: \" + data.number + \" (\" + data.sys_id + \")\");",
+									"}",
+									"pm.test(\"Incident has number and sys_id\", function () {",
+									"    pm.expect(data).to.have.property(\"sys_id\");",
+									"    pm.expect(data).to.have.property(\"number\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"short_description\": \"Database connection timeout on production payment gateway\",\n  \"description\": \"Intermittent 504 Gateway Timeouts observed during high volume batch settlement run.\",\n  \"category\": \"network\",\n  \"urgency\": \"2\",\n  \"impact\": \"2\",\n  \"correlation_id\": \"EXT-INC-8891\",\n  \"comments\": \"Reported via Spring Boot ITSM Integration Platform\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/incidents",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "incidents"]
+						},
+						"description": "Creates an incident in ServiceNow. Captures incidentSysId and incidentNumber into environment variables automatically."
+					}
+				},
+				{
+					"name": "2.2 Get Incident by SysId",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"var data = pm.response.json();",
+									"pm.test(\"Returns correct incident\", function () {",
+									"    pm.expect(data.sys_id).to.eql(pm.environment.get(\"incidentSysId\"));",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/incidents/{{incidentSysId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "incidents", "{{incidentSysId}}"]
+						},
+						"description": "Retrieves incident details by sys_id."
+					}
+				},
+				{
+					"name": "2.3 Get Incident by Number",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"var data = pm.response.json();",
+									"pm.test(\"Returns correct incident number\", function () {",
+									"    pm.expect(data.number).to.eql(pm.environment.get(\"incidentNumber\"));",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/incidents/{{incidentNumber}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "incidents", "{{incidentNumber}}"]
+						},
+						"description": "Retrieves incident details using the Incident Number (e.g. INC0010001)."
+					}
+				},
+				{
+					"name": "2.4 Search Incidents (Query with Filters)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"var data = pm.response.json();",
+									"pm.test(\"Response is an array\", function () {",
+									"    pm.expect(data).to.be.an(\"array\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/incidents?state=1&limit=10&offset=0",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "incidents"],
+							"query": [
+								{"key": "state", "value": "1"},
+								{"key": "limit", "value": "10"},
+								{"key": "offset", "value": "0"}
+							]
+						},
+						"description": "Searches incidents using ServiceNow encoded queries (state, priority, category) with pagination support."
+					}
+				},
+				{
+					"name": "2.5 Update Incident (Work Notes & Severity)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"state\": \"2\",\n  \"urgency\": \"1\",\n  \"work_notes\": \"Investigation underway: Connection pool exhaustion confirmed in microservice logs. Increasing pool size to 100.\",\n  \"comments\": \"Customer notified that engineers are actively applying fix.\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/incidents/{{incidentSysId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "incidents", "{{incidentSysId}}"]
+						},
+						"description": "Updates incident fields, journal fields (work_notes, comments), and transitions state to In Progress (state 2)."
+					}
+				},
+				{
+					"name": "2.6 Resolve Incident",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"var data = pm.response.json();",
+									"pm.test(\"Incident state is Resolved (6)\", function () {",
+									"    pm.expect(data.state).to.eql(\"6\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"close_code\": \"Solved (Permanently)\",\n  \"close_notes\": \"Connection pool configuration tuned and database restart completed. Latency normalized to under 15ms.\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/incidents/{{incidentSysId}}/resolve",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "incidents", "{{incidentSysId}}", "resolve"]
+						},
+						"description": "Sets incident state to Resolved (6) with mandatory close_code and close_notes."
+					}
+				},
+				{
+					"name": "2.7 Close Incident",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"var data = pm.response.json();",
+									"pm.test(\"Incident state is Closed (7)\", function () {",
+									"    pm.expect(data.state).to.eql(\"7\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"close_notes\": \"Ticket closure confirmed by customer and automated synthetic health monitors.\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/incidents/{{incidentSysId}}/close",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "incidents", "{{incidentSysId}}", "close"]
+						},
+						"description": "Transitions incident to terminal Closed (7) state."
+					}
+				}
+			]
+		},
+		{
+			"name": "03. Change Management",
+			"item": [
+				{
+					"name": "3.1 Submit Change Request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"var data = pm.response.json();",
+									"if (data && data.sys_id) {",
+									"    pm.environment.set(\"changeSysId\", data.sys_id);",
+									"    pm.environment.set(\"changeNumber\", data.number);",
+									"    console.log(\"Saved Change: \" + data.number + \" (\" + data.sys_id + \")\");",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"short_description\": \"Upgrade PostgreSQL Cluster to Version 16.3\",\n  \"description\": \"Routine database patch upgrade to address security advisories and performance optimizations.\",\n  \"type\": \"normal\",\n  \"risk\": \"moderate\",\n  \"impact\": \"2\",\n  \"priority\": \"3\",\n  \"justification\": \"Compliance with quarterly security audit and SOC2 requirements\",\n  \"implementation_plan\": \"1. Failover replica\\n2. Upgrade master\\n3. Verify replica sync\\n4. Run health check\",\n  \"backout_plan\": \"Revert DNS CNAME to secondary cluster snapshot\",\n  \"test_plan\": \"Run post-upgrade integration test suite against staging endpoint\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/changes",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "changes"]
+						},
+						"description": "Submits a Normal / Standard / Emergency change request with risk, justification, and backout plans."
+					}
+				},
+				{
+					"name": "3.2 Get Change Request by SysId",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"var data = pm.response.json();",
+									"pm.test(\"Returns correct change request\", function () {",
+									"    pm.expect(data.sys_id).to.eql(pm.environment.get(\"changeSysId\"));",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/changes/{{changeSysId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "changes", "{{changeSysId}}"]
+						},
+						"description": "Retrieves change request details and approval status."
+					}
+				},
+				{
+					"name": "3.3 Query Change Requests by Type",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/changes?type=normal&limit=5",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "changes"],
+							"query": [
+								{"key": "type", "value": "normal"},
+								{"key": "limit", "value": "5"}
+							]
+						},
+						"description": "Filters change requests by change type (normal, standard, emergency)."
+					}
+				},
+				{
+					"name": "3.4 Update Change Request (Work Notes)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"work_notes\": \"CAB approval received. Maintenance window scheduled for Saturday 02:00 UTC.\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/changes/{{changeSysId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "changes", "{{changeSysId}}"]
+						},
+						"description": "Updates change request fields and logs work notes."
+					}
+				}
+			]
+		},
+		{
+			"name": "04. Major Incident Management",
+			"item": [
+				{
+					"name": "4.1 Escalate Incident to Major Incident (P1)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"var data = pm.response.json();",
+									"pm.test(\"Major incident state accepted\", function () {",
+									"    pm.expect(data.majorIncidentState).to.eql(\"accepted\");",
+									"    pm.expect(data.priority).to.eql(\"1\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"incident_id\": \"{{incidentSysId}}\",\n  \"business_impact\": \"Core customer checkout service unavailable across all regions. Estimated \$50k revenue loss per minute.\",\n  \"escalation_reason\": \"Sev-1 P1 Outage: Exceeded 15-minute resolution threshold.\",\n  \"war_room_url\": \"https://meet.enterprise.internal/warroom-sev1-9921\",\n  \"incident_commander\": \"Senior Incident Commander\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/major-incidents/escalate",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "major-incidents", "escalate"]
+						},
+						"description": "Elevates an existing incident to a P1 Major Incident, sets priority 1, and broadcasts war room details."
+					}
+				},
+				{
+					"name": "4.2 List Active Major Incidents",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"var data = pm.response.json();",
+									"pm.test(\"Response is an array of major incidents\", function () {",
+									"    pm.expect(data).to.be.an(\"array\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/major-incidents",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "major-incidents"]
+						},
+						"description": "Lists all active Priority 1 Major Incidents currently open."
+					}
+				},
+				{
+					"name": "4.3 Demote Major Incident",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"var data = pm.response.json();",
+									"pm.test(\"Major incident cancelled\", function () {",
+									"    pm.expect(data.majorIncidentState).to.eql(\"canceled\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"Secondary standby node activated; service operational and impact mitigated.\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/major-incidents/{{incidentSysId}}/demote",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "major-incidents", "{{incidentSysId}}", "demote"]
+						},
+						"description": "Cancels Major Incident state after mitigating business impact."
+					}
+				}
+			]
+		},
+		{
+			"name": "05. Service Catalog",
+			"item": [
+				{
+					"name": "5.1 Order Catalog Item (VM Provisioning)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"var data = pm.response.json();",
+									"if (data && data.request_item_id) {",
+									"    pm.environment.set(\"requestItemId\", data.request_item_id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"cat_item_id\": \"060f380247410200e0ef863fbe961964\",\n  \"requested_for\": \"admin\",\n  \"quantity\": 1,\n  \"variables\": {\n    \"os\": \"Ubuntu Linux 22.04 LTS\",\n    \"cpu_cores\": \"8\",\n    \"ram_gb\": \"32\",\n    \"disk_gb\": \"250\",\n    \"environment\": \"Production\",\n    \"business_justification\": \"Node expansion for new microservice cluster\"\n  }\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/catalog/order",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "catalog", "order"]
+						},
+						"description": "Submits a Service Catalog request order for automated provisioning (e.g., VM, Application Access)."
+					}
+				},
+				{
+					"name": "5.2 Get Requested Item Status (RITM)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/catalog/requests/{{requestItemId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "catalog", "requests", "{{requestItemId}}"]
+						},
+						"description": "Tracks fulfillment stage and status of an ordered catalog request item (RITM)."
+					}
+				}
+			]
+		},
+		{
+			"name": "06. Staging & Import Sets",
+			"item": [
+				{
+					"name": "6.1 Submit Batch Staging Records (Import Set)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 202 Accepted\", function () {",
+									"    pm.response.to.have.status(202);",
+									"});",
+									"var data = pm.response.json();",
+									"pm.test(\"Total submitted matches\", function () {",
+									"    pm.expect(data.totalSubmitted).to.eql(2);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"staging_table\": \"u_imp_incident_batch\",\n  \"records\": [\n    {\n      \"u_short_description\": \"Batch Alert 101: Disk space warning on node-ap-south-1a\",\n      \"u_urgency\": \"2\",\n      \"u_impact\": \"2\",\n      \"u_category\": \"hardware\",\n      \"u_correlation_id\": \"SYNTH-DISK-101\"\n    },\n    {\n      \"u_short_description\": \"Batch Alert 102: TLS certificate expiry alert on auth-gateway\",\n      \"u_urgency\": \"3\",\n      \"u_impact\": \"2\",\n      \"u_category\": \"security\",\n      \"u_correlation_id\": \"SYNTH-SEC-102\"\n    }\n  ]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/staging/import",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "staging", "import"]
+						},
+						"description": "Sends high-throughput batch records directly to ServiceNow Import Set staging table for Transform Map execution."
+					}
+				}
+			]
+		},
+		{
+			"name": "07. Audit & Monitoring",
+			"item": [
+				{
+					"name": "7.1 Get Recent Integration Audit Logs",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"var data = pm.response.json();",
+									"pm.test(\"Response is an array of audit logs\", function () {",
+									"    pm.expect(data).to.be.an(\"array\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/audit/logs?limit=20",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "audit", "logs"],
+							"query": [
+								{"key": "limit", "value": "20"}
+							]
+						},
+						"description": "Retrieves the recent audit trail of inbound/outbound transactions, status codes, and execution latencies."
+					}
+				},
+				{
+					"name": "7.2 Get Integration Performance & Health Stats",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"var data = pm.response.json();",
+									"pm.test(\"Contains operations metrics\", function () {",
+									"    pm.expect(data).to.have.property(\"totalOperations\");",
+									"    pm.expect(data).to.have.property(\"successRatePercent\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/audit/stats",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "audit", "stats"]
+						},
+						"description": "Fetches aggregated integration operational metrics: total operations, success rates, and active buffer capacity."
+					}
+				}
+			]
+		},
+		{
+			"name": "08. Direct ServiceNow Instance",
+			"item": [
+				{
+					"name": "8.1 Direct Token (Client Credentials)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"var data = pm.response.json();",
+									"pm.test(\"Returns valid Bearer access token\", function () {",
+									"    pm.expect(data).to.have.property(\"access_token\");",
+									"    pm.environment.set(\"directBearerToken\", data.access_token);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/x-www-form-urlencoded"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "urlencoded",
+							"urlencoded": [
+								{"key": "grant_type", "value": "client_credentials", "type": "text"},
+								{"key": "client_id", "value": "{{clientId}}", "type": "text"},
+								{"key": "client_secret", "value": "{{clientSecret}}", "type": "text"}
+							]
+						},
+						"url": {
+							"raw": "{{serviceNowInstance}}/oauth_token.do",
+							"host": ["{{serviceNowInstance}}"],
+							"path": ["oauth_token.do"]
+						},
+						"description": "Calls ServiceNow OAuth endpoint directly without passing through Spring Boot."
+					}
+				},
+				{
+					"name": "8.2 Direct Table API Query (Incident Table)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Authorization", "value": "Bearer {{directBearerToken}}"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"url": {
+							"raw": "{{serviceNowInstance}}/api/now/table/incident?sysparm_limit=1&sysparm_fields=sys_id,number,short_description,state,priority",
+							"host": ["{{serviceNowInstance}}"],
+							"path": ["api", "now", "table", "incident"],
+							"query": [
+								{"key": "sysparm_limit", "value": "1"},
+								{"key": "sysparm_fields", "value": "sys_id,number,short_description,state,priority"}
+							]
+						},
+						"description": "Queries the Incident Table directly in ServiceNow using the generated Bearer token."
+					}
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080"
+		},
+		{
+			"key": "serviceNowInstance",
+			"value": "https://dev410931.service-now.com"
+		},
+		{
+			"key": "clientId",
+			"value": "your_client_id_here"
+		},
+		{
+			"key": "clientSecret",
+			"value": "your_client_secret_here"
+		},
+		{
+			"key": "incidentSysId",
+			"value": ""
+		},
+		{
+			"key": "incidentNumber",
+			"value": ""
+		},
+		{
+			"key": "changeSysId",
+			"value": ""
+		},
+		{
+			"key": "changeNumber",
+			"value": ""
+		},
+		{
+			"key": "requestItemId",
+			"value": ""
+		},
+		{
+			"key": "directBearerToken",
+			"value": ""
+		}
+	]
+}

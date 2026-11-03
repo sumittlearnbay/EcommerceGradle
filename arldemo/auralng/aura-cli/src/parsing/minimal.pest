@@ -1,0 +1,7 @@
+// A minimal grammar for debugging the pest macro.
+WHITESPACE = _{ " " | "\t" | "\r" | "\n" }
+
+identifier = @{ (ASCII_ALPHA | "_") ~ (ASCII_ALPHANUMERIC | "_")* }
+number = @{ ASCII_DIGIT+ }
+
+program = { SOI ~ (identifier | number)* ~ EOI }

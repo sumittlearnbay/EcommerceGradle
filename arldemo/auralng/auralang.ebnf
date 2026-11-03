@@ -1,0 +1,57 @@
+(* AuraLang EBNF Grammar *)
+
+program ::= { declaration } ;
+
+declaration ::= module_decl | import_decl | function_decl | struct_decl | entity_decl | enum_decl | trait_decl | impl_decl ;
+
+module_decl ::= "module" identifier ";" ;
+import_decl ::= "import" identifier { "." identifier } ";" ;
+
+function_decl ::= "fn" identifier [ generic_params ] "(" [ param_list ] ")" [ "->" type ] block_stmt ;
+param_list ::= identifier ":" type { "," identifier ":" type } ;
+
+struct_decl ::= "struct" identifier [ generic_params ] "{" { identifier ":" type "," } "}" ;
+entity_decl ::= "entity" identifier "{" { identifier ":" type "," } "}" ;
+enum_decl ::= "enum" identifier "{" { identifier "," } "}" ;
+trait_decl ::= "trait" identifier "{" { function_decl } "}" ;
+impl_decl ::= "impl" identifier [ "for" identifier ] "{" { function_decl } "}" ;
+
+generic_params ::= "<" identifier { "," identifier } ">" ;
+type ::= identifier [ "<" type { "," type } ">" ] ;
+
+stmt ::= let_stmt | if_stmt | while_stmt | for_stmt | match_stmt | return_stmt | break_stmt | continue_stmt | expr_stmt ;
+expr_stmt ::= expr ";" ;
+
+let_stmt ::= "let" identifier [ ":" type ] "=" expr ";" ;
+if_stmt ::= "if" expr block_stmt [ "else" ( if_stmt | block_stmt ) ] ;
+while_stmt ::= "while" expr block_stmt ;
+for_stmt ::= "for" identifier "in" expr block_stmt ;
+match_stmt ::= "match" expr "{" { match_arm } "}" ;
+match_arm ::= expr "=>" ( expr | block_stmt ) "," ;
+return_stmt ::= "return" [ expr ] ";" ;
+break_stmt ::= "break" ";" ;
+continue_stmt ::= "continue" ";" ;
+
+block_stmt ::= "{" { stmt } "}" ;
+
+expr ::= assignment ;
+assignment ::= ( call "." )? identifier "=" assignment | logic_or ;
+logic_or ::= logic_and { "||" logic_and } ;
+logic_and ::= equality { "&&" equality } ;
+equality ::= comparison { ( "!=" | "==" ) comparison } ;
+comparison ::= term { ( ">" | ">=" | "<" | "<=" ) term } ;
+term ::= factor { ( "-" | "+" ) factor } ;
+factor ::= unary { ( "/" | "*" ) unary } ;
+unary ::= ( "!" | "-" ) unary | call ;
+call ::= primary { ( "(" [ arg_list ] ")" | "." identifier ) } ;
+arg_list ::= expr { "," expr } ;
+
+primary ::= literal | identifier | "(" expr ")" | struct_init | enum_variant ;
+literal ::= NUMBER | STRING | "true" | "false" | "nil" ;
+struct_init ::= identifier "{" { identifier ":" expr "," } "}" ;
+enum_variant ::= identifier "::" identifier ;
+
+identifier ::= ID ;
+NUMBER ::= ... (* e.g., 123, 45.67 *)
+STRING ::= ... (* e.g., "hello" *)
+ID ::= ... (* e.g., my_var *)

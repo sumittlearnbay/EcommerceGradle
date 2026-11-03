@@ -1,0 +1,11 @@
+// Test for struct/entity declaration, instantiation, and field access.
+entity User {
+    id: Int
+    name: String
+}
+
+fn main() {
+    let u = User { id: 101, name: "Alex" };
+    println(u.id.toString());
+    println(u.name);
+}

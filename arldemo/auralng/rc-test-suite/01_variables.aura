@@ -1,0 +1,7 @@
+// Test for basic variable declaration and usage.
+fn main() {
+    let x = 10;
+    let y = "hello";
+    println(x.toString());
+    println(y);
+}

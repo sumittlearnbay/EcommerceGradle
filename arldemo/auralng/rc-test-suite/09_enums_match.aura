@@ -1,0 +1,20 @@
+// Test for enum declaration and match expressions.
+enum Status {
+    Pending,
+    InProgress,
+    Completed,
+    Failed
+}
+
+fn print_status(s: Status) {
+    match s {
+        Status::Pending => println("Status: Pending"),
+        Status::InProgress => println("Status: In Progress"),
+        Status::Completed => println("Status: Completed"),
+        Status::Failed => println("Status: Failed")
+    }
+}
+
+fn main() {
+    print_status(Status::Completed);
+}

@@ -1,0 +1,16 @@
+// Test for if/else conditional logic.
+fn main() {
+    let x = 10;
+    if x > 5 {
+        println("x is greater than 5");
+    } else {
+        println("x is not greater than 5");
+    }
+
+    let y = 3;
+    if y > 5 {
+        println("y is greater than 5");
+    } else {
+        println("y is not greater than 5");
+    }
+}

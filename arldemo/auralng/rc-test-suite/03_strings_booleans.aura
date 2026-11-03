@@ -1,0 +1,9 @@
+// Test for string and boolean literals.
+fn main() {
+    let s = "AuraLang";
+    let b1 = true;
+    let b2 = false;
+    println(s);
+    println(b1.toString());
+    println(b2.toString());
+}

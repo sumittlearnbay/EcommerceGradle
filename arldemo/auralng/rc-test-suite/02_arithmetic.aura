@@ -1,0 +1,11 @@
+// Test for basic arithmetic operations.
+fn main() {
+    let a = 10;
+    let b = 5;
+    let sum = a + b;
+    let diff = a - b;
+    let prod = a * b;
+    println(sum.toString());      // 15
+    println(diff.toString());     // 5
+    println(prod.toString());     // 50
+}

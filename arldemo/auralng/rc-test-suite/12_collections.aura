@@ -1,0 +1,17 @@
+// Test for List, Map, and Set collections.
+fn main() {
+    // List
+    let l = List<Int>();
+    l.add(1);
+    println(l.size().toString()); // 1
+
+    // Map
+    let m = Map<String, String>();
+    m.put("key", "value");
+    println(m.get("key")); // value
+
+    // Set
+    let s = Set<String>();
+    s.add("item");
+    println(s.contains("item").toString()); // true
+}

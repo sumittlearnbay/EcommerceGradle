@@ -1,0 +1,25 @@
+// Test for while, for, break, and continue.
+fn main() {
+    println("--- While Loop ---");
+    let i = 0;
+    while i < 5 {
+        if i == 3 {
+            i = i + 1;
+            continue;
+        }
+        println(i.toString());
+        if i == 4 {
+            break;
+        }
+        i = i + 1;
+    }
+
+    println("--- For Loop ---");
+    let items = List<String>();
+    items.add("a");
+    items.add("b");
+    items.add("c");
+    for item in items {
+        println(item);
+    }
+}

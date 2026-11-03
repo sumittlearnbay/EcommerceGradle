@@ -1,0 +1,21 @@
+// Nested Struct and Chained Field Access Validation
+
+struct Address {
+    city: String
+}
+
+struct User {
+    name: String,
+    address: Address
+}
+
+fn main() {
+    let user = User {
+        name: "Aura",
+        address: Address { city: "Metropolis" }
+    };
+
+    // Nested instantiation is tested by the above.
+    // Now, test chained field access.
+    println(user.address.city); // Expected: Metropolis
+}

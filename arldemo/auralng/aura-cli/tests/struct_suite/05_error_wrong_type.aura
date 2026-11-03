@@ -1,0 +1,7 @@
+// Error Handling: Providing the wrong type for a field.
+
+struct Point { x: Int, y: Int }
+
+fn main() {
+    let p = Point { x: 10, y: "twenty" }; // COMPILE ERROR
+}

@@ -1,0 +1,45 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id              String          @id @default(uuid())
+  email           String          @unique
+  name            String?
+  creditAccount   CreditAccount?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+model CreditAccount {
+  id              String            @id @default(uuid())
+  userId          String            @unique
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balance         Int               @default(0)
+  transactions    CreditTransaction[]
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+}
+
+model CreditTransaction {
+  id              String          @id @default(uuid())
+  accountId       String
+  account         CreditAccount   @relation(fields: [accountId], references: [id])
+  type            String          // e.g., 'recharge', 'usage_answer', 'subscription'
+  amount          Int             // Positive for recharge, negative for usage
+  description     String?
+  createdAt       DateTime        @default(now())
+}
+
+model SubscriptionPlan {
+  id              String    @id // e.g., 'pro_monthly'
+  name            String
+  price           Int       // In cents
+  creditsGranted  Int
+  active          Boolean   @default(true)
+}

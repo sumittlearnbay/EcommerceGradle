@@ -1,0 +1,9 @@
+// Test for function declaration, parameters, and return values.
+fn add(a: Int, b: Int) -> Int {
+    return a + b;
+}
+
+fn main() {
+    let result = add(5, 3);
+    println(result.toString()); // 8
+}

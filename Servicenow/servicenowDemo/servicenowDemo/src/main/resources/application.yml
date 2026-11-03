@@ -1,0 +1,46 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  application:
+    name: servicenow-itsm-platform
+  threads:
+    virtual:
+      enabled: true
+
+servicenow:
+  base-url: ${SERVICENOW_BASE_URL:https://dev410931.service-now.com}
+  oauth:
+    token-endpoint: ${SERVICENOW_TOKEN_ENDPOINT:/oauth_token.do}
+    client-id: ${SERVICENOW_CLIENT_ID:your_client_id_here}
+    client-secret: ${SERVICENOW_CLIENT_SECRET:your_client_secret_here}
+    grant-type: ${SERVICENOW_GRANT_TYPE:client_credentials}
+    username: ${SERVICENOW_USERNAME:}
+    password: ${SERVICENOW_PASSWORD:}
+    token-safety-margin-seconds: 60
+  http:
+    connect-timeout-ms: 10000
+    read-timeout-ms: 30000
+    max-connections: 100
+    max-connections-per-route: 20
+  endpoints:
+    incident: /api/now/table/incident
+    import-set: /api/now/import
+    change-request: /api/now/table/change_request
+    service-catalog: /api/now/table/sc_req_item
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    root: INFO
+    com.servicenow.itsm: DEBUG
+    org.apache.hc.client5: WARN

@@ -1,0 +1,17 @@
+// Test for trait declaration and implementation.
+trait Greeter {
+    fn greet();
+}
+
+struct Person;
+
+impl Greeter for Person {
+    fn greet() {
+        println("Hello from a trait!");
+    }
+}
+
+fn main() {
+    let p = Person();
+    p.greet();
+}

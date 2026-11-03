@@ -1,0 +1,26 @@
+// Large Object Stress Test
+
+struct LargeStruct {
+    f1: Int, f2: Int, f3: Int, f4: Int, f5: Int, f6: Int, f7: Int, f8: Int, f9: Int, f10: Int,
+    f11: Int, f12: Int, f13: Int, f14: Int, f15: Int, f16: Int, f17: Int, f18: Int, f19: Int, f20: Int,
+    f21: Int, f22: Int, f23: Int, f24: Int, f25: Int, f26: Int, f27: Int, f28: Int, f29: Int, f30: Int,
+    f31: Int, f32: Int, f33: Int, f34: Int, f35: Int, f36: Int, f37: Int, f38: Int, f39: Int, f40: Int,
+    f41: Int, f42: Int, f43: Int, f44: Int, f45: Int, f46: Int, f47: Int, f48: Int, f49: Int, f50: Int
+}
+
+fn main() {
+    let i = 0;
+    while i < 100 {
+        let large = LargeStruct {
+            f1: i, f2: i, f3: i, f4: i, f5: i, f6: i, f7: i, f8: i, f9: i, f10: i,
+            f11: i, f12: i, f13: i, f14: i, f15: i, f16: i, f17: i, f18: i, f19: i, f20: i,
+            f21: i, f22: i, f23: i, f24: i, f25: i, f26: i, f27: i, f28: i, f29: i, f30: i,
+            f31: i, f32: i, f33: i, f34: i, f35: i, f36: i, f37: i, f38: i, f39: i, f40: i,
+            f41: i, f42: i, f43: i, f44: i, f45: i, f46: i, f47: i, f48: i, f49: i, f50: i + 1
+        };
+        i = i + 1;
+    }
+    // The real test is whether this completes without crashing.
+    // We print the last value of the last field of the last object.
+    println(large.f50.toString()); // Expected: 100
+}

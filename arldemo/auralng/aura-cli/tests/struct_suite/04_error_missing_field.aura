@@ -1,0 +1,7 @@
+// Error Handling: Missing a field during initialization.
+
+struct Point { x: Int, y: Int }
+
+fn main() {
+    let p = Point { x: 10 }; // COMPILE ERROR
+}

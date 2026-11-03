@@ -1,0 +1,8 @@
+// Error Handling: Accessing a field that does not exist.
+
+struct Point { x: Int, y: Int }
+
+fn main() {
+    let p = Point { x: 10, y: 20 };
+    println(p.z.toString()); // COMPILE ERROR or RUNTIME ERROR
+}

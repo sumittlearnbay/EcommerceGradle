@@ -1,0 +1,11 @@
+// Test for generic struct declaration and usage.
+struct Box<T> {
+    value: T
+}
+
+fn main() {
+    let intBox = Box<Int> { value: 123 };
+    let strBox = Box<String> { value: "generic" };
+    println(intBox.value.toString());
+    println(strBox.value);
+}
